@@ -10,7 +10,9 @@ export type SubscriptionResult =
   | { readonly ok: false; readonly error: string };
 
 const TWITCH_CHANNEL = /^[a-z0-9_]{1,25}$/;
+/** Kick broadcaster user ID: the setup page resolves the username to this. */
 const KICK_BROADCASTER_ID = /^[1-9][0-9]{0,15}$/;
+/** YouTube channel ID: the setup page resolves the @handle to this. */
 const YOUTUBE_CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
 
 function fail(error: string): SubscriptionResult {
@@ -45,4 +47,7 @@ export function parseSubscription(input: unknown): SubscriptionResult {
         return fail('Invalid YouTube channel ID');
       return { ok: true, value: { platform: 'youtube', channel: id } };
     }
+    default:
+      return fail('Unknown platform');
+  }
 }

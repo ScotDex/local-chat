@@ -1,5 +1,8 @@
 export const KICK_SUBSCRIPTIONS_URL =
   'https://api.kick.com/public/v1/events/subscriptions';
+
+/** YouTube channel ID: the setup page resolves the @handle to this. */
+
 export const CHAT_EVENT = 'chat.message.sent';
 const TIMEOUT_MS = 5_000;
 

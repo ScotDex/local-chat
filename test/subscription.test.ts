@@ -51,15 +51,30 @@ test('rejects an empty channel', () => {
     false,
   );
 });
-
-test('reports platforms that are not supported yet', () => {
+test('accepts a YouTube channel ID and trims it', () => {
+  const id = 'UC' + 'a'.repeat(22);
   assert.deepEqual(
-    parseSubscription({ platform: 'youtube', channel: 'someone' }),
-    {
-      ok: false,
-      error: 'youtube is not supported yet',
-    },
+    parseSubscription({ platform: 'youtube', channel: ` ${id} ` }),
+    { ok: true, value: { platform: 'youtube', channel: id } },
   );
+});
+
+test('rejects YouTube channels that are not a UC… channel ID', () => {
+  const ok = 'a'.repeat(22);
+  for (const channel of [
+    '@someone',
+    'someone',
+    'UC' + ok.slice(1),
+    'UC' + ok + 'a',
+    'uc' + ok,
+    'UC' + ok.slice(1) + '!',
+  ]) {
+    assert.equal(
+      parseSubscription({ platform: 'youtube', channel }).ok,
+      false,
+      channel,
+    );
+  }
 });
 
 test('rejects unknown platforms and malformed input', () => {
