@@ -10,6 +10,7 @@ import { createTwitchAdapter } from './adapters/twitch/adapter.ts';
 import { isKnownBot } from './bots.ts';
 import { EmoteCache } from './emotes/cache.ts';
 import { createKickAdapter } from './adapters/kick/adapter.ts';
+import { createYouTubeAdapter } from './adapters/youtube/adapter.ts';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -19,6 +20,7 @@ const kick = createKickAdapter(config.kick, isKnownBot);
 const adapters = [
   createTwitchAdapter({ isKnownBot, emotes: new EmoteCache() }),
   kick,
+  createYouTubeAdapter(config.youtube.apiKey, isKnownBot),
 ];
 const presence = new Presence();
 const registry = new ChannelRegistry(adapters, {

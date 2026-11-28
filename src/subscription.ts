@@ -11,6 +11,7 @@ export type SubscriptionResult =
 
 const TWITCH_CHANNEL = /^[a-z0-9_]{1,25}$/;
 const KICK_BROADCASTER_ID = /^[1-9][0-9]{0,15}$/;
+const YOUTUBE_CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
 
 function fail(error: string): SubscriptionResult {
   return { ok: false, error };
@@ -38,9 +39,10 @@ export function parseSubscription(input: unknown): SubscriptionResult {
         return fail('Invalid Kick channel ID');
       return { ok: true, value: { platform: 'kick', channel: id } };
     }
-    case 'youtube':
-      return fail(`${platform} is not supported yet`);
-    default:
-      return fail('Unknown platform');
-  }
+    case 'youtube': {
+      const id = channel.trim();
+      if (!YOUTUBE_CHANNEL_ID.test(id))
+        return fail('Invalid YouTube channel ID');
+      return { ok: true, value: { platform: 'youtube', channel: id } };
+    }
 }
