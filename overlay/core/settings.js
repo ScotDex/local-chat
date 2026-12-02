@@ -86,5 +86,6 @@ export function parseSettings(search) {
     theme: theme(params.get('theme')),
     previewBackground: params.get('bg') === '1',
     demo: params.get('demo') === '1',
+    skin: pickSkin(params.get('skin')),
   };
 }
