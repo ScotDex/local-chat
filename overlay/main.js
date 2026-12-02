@@ -4,13 +4,7 @@ import { ChatStore } from './core/store.js';
 import { Roster } from './core/roster.js';
 import { AvatarLookup } from './core/avatars.js';
 import { startConnection } from './core/connection.js';
-import {
-  renderMessage,
-  renderSystemLine,
-  createRosterRow,
-  updateRosterRow,
-  showAvatar,
-} from './skins/eve/render.js';
+import { loadSkin } from './core/skinLoader.js';
 
 /** @typedef {import('./core/connection.js').ChannelRef} ChannelRef */
 /** @typedef {import('./core/roster.js').RosterEntry} RosterEntry */
@@ -32,6 +26,13 @@ function byId(id) {
 }
 
 const settings = parseSettings(location.search);
+const {
+  renderMessage,
+  renderSystemLine,
+  createRosterRow,
+  updateRosterRow,
+  showAvatar,
+} = await loadSkin(settings.skin);
 const root = document.documentElement;
 const windowEl = byId('window');
 const listEl = byId('list');

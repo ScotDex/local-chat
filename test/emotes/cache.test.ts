@@ -80,7 +80,9 @@ test('one provider failing does not stop the others', async () => {
 });
 
 test('does not refetch while fresh, refetches once stale', async () => {
-  const { cache, calls, advance } = setup({});
+  const { cache, calls, advance } = setup({
+    [sevenTvChannel('1')]: sevenTvUser('HUSS', 'h1'),
+  });
   await cache.refresh('1');
   const afterFirstLoad = calls.length;
 
@@ -105,4 +107,46 @@ test('forget drops a channel', async () => {
   await cache.refresh('1');
   cache.forget('1');
   assert.equal(cache.lookup('1').size, 0);
+});
+
+test('a 404 is remembered for an hour and logged once', async () => {
+  const { cache, calls, warnings, advance } = setup({});
+  const asked = () => calls.filter((url) => url === bttvChannel('1')).length;
+
+  await cache.refresh('1');
+  assert.equal(asked(), 1);
+  const notFoundWarnings = () =>
+    warnings.filter((w) => w.includes(bttvChannel('1'))).length;
+  assert.equal(notFoundWarnings(), 1);
+
+  // Stale after 1 minute, but the 404 is still trusted: no new request
+  advance(60_000);
+  await cache.refresh('1');
+  assert.equal(asked(), 1);
+
+  // After an hour it asks again, still without a second warning
+  advance(60 * 60_000);
+  await cache.refresh('1');
+  assert.equal(asked(), 2);
+  assert.equal(notFoundWarnings(), 1);
+});
+
+test('other HTTP errors are not remembered', async () => {
+  let time = 0;
+  const calls: string[] = [];
+  const fetchFn = (async (input: string | URL | Request) => {
+    calls.push(String(input));
+    return new Response('busy', { status: 503 });
+  }) as typeof fetch;
+  const cache = new EmoteCache({
+    fetchFn,
+    now: () => time,
+    ttlMs: 60_000,
+    warn: () => {},
+  });
+
+  await cache.refresh('1');
+  time += 60_000;
+  await cache.refresh('1');
+  assert.equal(calls.filter((url) => url === bttvChannel('1')).length, 2);
 });

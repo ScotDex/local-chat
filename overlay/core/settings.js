@@ -1,4 +1,5 @@
 // @ts-check
+import { pickSkin } from '../skins/index.js';
 
 /** @typedef {'amarr' | 'caldari' | 'gallente' | 'minmatar'} Theme */
 
@@ -23,6 +24,7 @@
  * @property {Theme | null} theme
  * @property {boolean} previewBackground
  * @property {boolean} demo
+ * @property {string} skin
  */
 
 const DEFAULT_MAX_MESSAGES = 30;

@@ -8,6 +8,7 @@ import {
 } from './providers.ts';
 
 const DEFAULT_TTL_MS = 10 * 60_000;
+const NOT_FOUND_TTL_MS = 60 * 60_000;
 const REQUEST_TIMEOUT_MS = 5_000;
 
 export interface EmoteCacheOptions {
@@ -29,6 +30,7 @@ export class EmoteCache {
   readonly #warn: (message: string) => void;
   readonly #channels = new Map<string, Entry>();
   readonly #inFlight = new Map<string, Promise<void>>();
+  readonly #notFoundUntil = new Map<string, number>();
   #globals: Entry | null = null;
 
   constructor(options: EmoteCacheOptions = {}) {
@@ -95,14 +97,27 @@ export class EmoteCache {
   }
 
   async #getJson(url: string): Promise<unknown> {
+    const knownMissing = this.#notFoundUntil.get(url);
+    if (knownMissing !== undefined && this.#now() < knownMissing) {
+      return undefined;
+    }
     try {
       const res = await this.#fetch(url, {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
+      if (res.status === 404) {
+        // Expected for channels without an account there: remember it, say it once
+        if (knownMissing === undefined) {
+          this.#warn(`[emotes] ${url} not found; not asking again for 1 hour`);
+        }
+        this.#notFoundUntil.set(url, this.#now() + NOT_FOUND_TTL_MS);
+        return undefined;
+      }
       if (!res.ok) {
         this.#warn(`[emotes] ${url} returned HTTP ${res.status}`);
         return undefined;
       }
+      this.#notFoundUntil.delete(url);
       return await res.json();
     } catch (err) {
       this.#warn(`[emotes] ${url} failed: ${String(err)}`);
