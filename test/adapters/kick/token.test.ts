@@ -101,3 +101,9 @@ test('rejects a response missing access_token', async () => {
   const { getToken } = setup(new Response(JSON.stringify({}), { status: 200 }));
   await assert.rejects(getToken(), /missing access_token/);
 });
+
+test('the token request gives up instead of hanging', async () => {
+  const { getToken, calls } = setup(tokenResponse('t1'));
+  await getToken();
+  assert.ok(calls[0]?.signal instanceof AbortSignal);
+});
