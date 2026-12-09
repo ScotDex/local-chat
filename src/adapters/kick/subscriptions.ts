@@ -5,6 +5,7 @@ export const KICK_SUBSCRIPTIONS_URL =
 
 export const CHAT_EVENT = 'chat.message.sent';
 const TIMEOUT_MS = 5_000;
+export const YOUTUBE_CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
 
 export interface KickSubscription {
   readonly id: string;
