@@ -83,7 +83,10 @@ export class ChannelRegistry {
     if (!join) {
       join = this.#adapter(platform).join(channel);
       this.#joins.set(key, join);
-      join.catch(() => this.#joins.delete(key)); // a failed join must be retryable
+      join.then(
+        () => console.log(`[usage] ${key} joined (${this.#joins.size} live)`),
+        () => this.#joins.delete(key), // a failed join must be retryable
+      );
     }
     return join;
   }
@@ -91,6 +94,7 @@ export class ChannelRegistry {
   #leaveNow(platform: Platform, channel: string, key: string): void {
     this.#leaveTimers.delete(key);
     this.#joins.delete(key);
+    console.log(`[usage] ${key} left (${this.#joins.size} live)`);
     this.#onLeave?.(platform, channel);
     this.#adapter(platform)
       .leave(channel)

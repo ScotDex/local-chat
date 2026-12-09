@@ -1,5 +1,6 @@
 const TOKEN_URL = 'https://id.kick.com/oauth/token';
 const REFRESH_MARGIN_MS = 60_000;
+const TIMEOUT_MS = 5_000;
 
 export interface KickTokenOptions {
   clientId: string;
@@ -47,6 +48,7 @@ export function createKickTokenProvider(
         client_id: options.clientId,
         client_secret: options.clientSecret,
       }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
 
     if (!response.ok) {

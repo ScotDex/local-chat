@@ -174,3 +174,32 @@ test('onLeave is not told when a resubscribe cancels the leave', async (t) => {
 
   assert.deepEqual(left, []);
 });
+
+test('each channel is logged once when joined and once when left', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const log = t.mock.method(console, 'log', () => undefined);
+  const { registry } = setup();
+
+  await registry.subscribe('twitch', 'limmy');
+  await registry.subscribe('twitch', 'limmy');
+  registry.unsubscribe('twitch', 'limmy');
+  registry.unsubscribe('twitch', 'limmy');
+  t.mock.timers.tick(60_000);
+
+  assert.deepEqual(
+    log.mock.calls.map((call) => call.arguments[0]),
+    [
+      '[usage] twitch:limmy joined (1 live)',
+      '[usage] twitch:limmy left (0 live)',
+    ],
+  );
+});
+
+test('a failed join is not logged as usage', async (t) => {
+  const log = t.mock.method(console, 'log', () => undefined);
+  const { adapter, registry } = setup();
+  adapter.failNextJoin = true;
+
+  await assert.rejects(registry.subscribe('twitch', 'limmy'));
+  assert.equal(log.mock.callCount(), 0);
+});
