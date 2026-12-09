@@ -205,11 +205,16 @@ export class YouTubeAdapter implements PlatformAdapter {
   }
 }
 
+/** The connector's one YouTube quota budget, shared by chat and handle lookups. */
+export function createYouTubeBudget(): QuotaBudget {
+  return new QuotaBudget({ dailyUnits: DAILY_BUDGET });
+}
+
 export function createYouTubeAdapter(
   apiKey: string,
   isKnownBot: (name: string) => boolean,
+  budget: QuotaBudget,
 ): YouTubeAdapter {
-  const budget = new QuotaBudget({ dailyUnits: DAILY_BUDGET });
   const client = createStreamClient();
   return new YouTubeAdapter({
     lookup: new LiveLookup({ apiKey, budget }),

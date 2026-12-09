@@ -1,4 +1,4 @@
-import express, { type Express } from 'express';
+import express, { type Express, type Router } from 'express';
 import type { IncomingHttpHeaders } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +16,8 @@ export interface HttpAppOptions {
   now?: () => number;
   /** Receives Kick webhooks. Leave out to not expose the route. */
   kickWebhook?: WebhookHandler;
+  /** Name lookups for the setup pages, served under /lookup. Leave out to not expose them. */
+  lookups?: Router;
 }
 
 export function createHttpApp(options: HttpAppOptions): Express {
@@ -31,6 +33,7 @@ export function createHttpApp(options: HttpAppOptions): Express {
     });
   });
   app.use('/overlay', express.static(OVERLAY_DIR));
+  if (options.lookups) app.use('/lookup', options.lookups);
 
   const kickWebhook = options.kickWebhook;
   if (kickWebhook) {

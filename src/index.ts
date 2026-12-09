@@ -10,26 +10,60 @@ import { createTwitchAdapter } from './adapters/twitch/adapter.ts';
 import { isKnownBot } from './bots.ts';
 import { EmoteCache } from './emotes/cache.ts';
 import { createKickAdapter } from './adapters/kick/adapter.ts';
-import { createYouTubeAdapter } from './adapters/youtube/adapter.ts';
+import { createKickTokenProvider } from './adapters/kick/token.ts';
+import { KickChannelLookup } from './adapters/kick/channelLookup.ts';
+import {
+  createYouTubeAdapter,
+  createYouTubeBudget,
+} from './adapters/youtube/adapter.ts';
+import { HandleLookup } from './adapters/youtube/handleLookup.ts';
+import { QuotaBudget } from './adapters/youtube/quota.ts';
+import { createLookupRouter } from './lookupRoutes.ts';
+import { RateLimiter } from './rateLimit.ts';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
+/** Setup pages allowed to call /lookup from the browser. */
+const LOOKUP_ORIGINS = ['https://socketkill.com', 'https://chatlayers.stream'];
+/** Per visitor, as on socketkill: 20 lookups a minute. */
+const LOOKUP_LIMIT = { limit: 20, windowMs: 60_000 };
+/** Handle lookups may use at most this much of the daily YouTube budget, whoever asks. */
+const YOUTUBE_LOOKUP_UNITS_PER_DAY = 500;
 
 const config = loadConfig(process.env);
 const startedAt = Date.now();
-const kick = createKickAdapter(config.kick, isKnownBot);
+const getKickToken = createKickTokenProvider(config.kick);
+const kick = createKickAdapter(getKickToken, isKnownBot);
+const youtubeBudget = createYouTubeBudget();
 const adapters = [
   createTwitchAdapter({ isKnownBot, emotes: new EmoteCache() }),
   kick,
-  createYouTubeAdapter(config.youtube.apiKey, isKnownBot),
+  createYouTubeAdapter(config.youtube.apiKey, isKnownBot, youtubeBudget),
 ];
 const presence = new Presence();
 const registry = new ChannelRegistry(adapters, {
   onLeave: (platform, channel) => presence.forget(platform, channel),
 });
 
+const kickLookup = new KickChannelLookup({ getToken: getKickToken });
+const lookupCap = new QuotaBudget({ dailyUnits: YOUTUBE_LOOKUP_UNITS_PER_DAY });
+const handleLookup = new HandleLookup({
+  apiKey: config.youtube.apiKey,
+  // Spends from the lookup cap first, so lookups can never use up chat's share
+  budget: {
+    trySpend: (n) => lookupCap.trySpend(n) && youtubeBudget.trySpend(n),
+  },
+});
+const lookupLimiter = new RateLimiter(LOOKUP_LIMIT);
+
 const app = createHttpApp({
   startedAt,
   kickWebhook: (headers, rawBody) => kick.handleWebhook(headers, rawBody),
+  lookups: createLookupRouter({
+    kick: (slug) => kickLookup.lookup(slug),
+    youtube: (handle) => handleLookup.lookup(handle),
+    allowedOrigins: LOOKUP_ORIGINS,
+    allow: (key) => lookupLimiter.tryTake(key),
+  }),
 });
 const httpServer = config.tls
   ? createHttpsServer(
