@@ -5,7 +5,6 @@ import type { PlatformAdapter } from '../adapter.ts';
 import { mapKickChat } from './map.ts';
 import { KickPublicKey } from './publicKey.ts';
 import { CHAT_EVENT, KickSubscriptions } from './subscriptions.ts';
-import { createKickTokenProvider } from './token.ts';
 import { KickVerifier } from './verify.ts';
 
 /** The parts of the subscriptions API the adapter uses. */
@@ -141,16 +140,10 @@ export class KickAdapter implements PlatformAdapter {
   }
 }
 
-export interface KickCredentials {
-  clientId: string;
-  clientSecret: string;
-}
-
 export function createKickAdapter(
-  credentials: KickCredentials,
+  getToken: () => Promise<string>,
   isKnownBot: (login: string) => boolean,
 ): KickAdapter {
-  const getToken = createKickTokenProvider(credentials);
   return new KickAdapter({
     subscriptions: new KickSubscriptions({ getToken }),
     publicKey: new KickPublicKey(),
