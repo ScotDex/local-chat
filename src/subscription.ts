@@ -13,7 +13,7 @@ const TWITCH_CHANNEL = /^[a-z0-9_]{1,25}$/;
 /** Kick broadcaster user ID: the setup page resolves the username to this. */
 const KICK_BROADCASTER_ID = /^[1-9][0-9]{0,15}$/;
 /** YouTube channel ID: the setup page resolves the @handle to this. */
-const YOUTUBE_CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
+export const YOUTUBE_CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
 
 function fail(error: string): SubscriptionResult {
   return { ok: false, error };
